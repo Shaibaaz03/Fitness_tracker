@@ -13,10 +13,10 @@ const f0=v=>Math.round(v).toLocaleString('en');
 const f1=v=>(Math.round(v*10)/10).toString();
 const sum=a=>a.reduce((x,y)=>x+y,0);
 let tab=S.cfg?'home':'set',editD=null,delD=null;
-const WG=8;
+const f2=v=>(Math.round(v*100)/100).toString();
 function theme(){if(S.th==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',S.th)}
 function dayN(){return S.cfg?Math.max(1,Math.min(90,diff(S.cfg.start,today())+1)):1}
-function rows(n){const r=[];for(let i=0;i<n;i++){const d=addD(S.cfg.start,i),e=S.log[d]||{};r.push({i,d,s:e.s??null,w:e.w??null,m:e.m??null,a:e.a??null,q:e.q??null,t:e.t||''})}return r}
+function rows(n){const r=[];for(let i=0;i<n;i++){const d=addD(S.cfg.start,i),e=S.log[d]||{};r.push({i,d,s:e.s??null,w:e.w??null,m:e.m??null,a:e.a??null,t:e.t||''})}return r}
 const stride=()=>S.cfg.h?S.cfg.h*0.415/100:0.75;
 
 /* ---------- core stats ---------- */
@@ -115,33 +115,33 @@ function report(){
   if(l7!=null&&p7!=null){const d=l7-p7;ins.push(Math.abs(d)<300?`Last 7 days (${f0(l7)}/day) are steady versus the week before.`:d>0?`Last 7 days are up ${f0(d)} steps/day on the week before.`:`Last 7 days are down ${f0(-d)} steps/day on the week before.`)}
   if(last.i>0)ins.push(last.w<=planW?`Weight is ${f1(planW-last.w)} kg ahead of the straight-line plan.`:`Weight is ${f1(last.w-planW)} kg behind the straight-line plan.`);
   if(slope!=null){const wr=-slope*7;ins.push(`Trend: ${wr>=0?'losing':'gaining'} about ${f1(Math.abs(wr))} kg/week. At this rate you reach ${f1(proj)} kg on day 90 (goal ${f1(c.gw)}).`);if(need>wr+.05)ins.push(`You need about ${f1(need)} kg/week from here to hit your goal.`);if(wr>1)ins.push('Losing more than about 1 kg/week is hard to sustain, so do not chase it.')}else ins.push('Log weight on at least 3 different days to see a trend and projection.');
-  const wq=L0.filter(r=>r.q!=null);if(wq.length>=5)ins.push(`Water: averaging ${f1(sum(wq.map(r=>r.q))/wq.length)} of ${WG} glasses.`);
+  
   return h+`<div class="card"><h2>Summary</h2><ul>${ins.map(x=>`<li>${x}</li>`).join('')}</ul></div>`}
 
 /* ---------- views ---------- */
 function homeView(){
-  const o=core(),c=o.c,n=o.n,started=diff(c.start,today())>=0,t=S.log[today()]||{},s=t.s||0,p=Math.min(1,s/o.g),C=2*Math.PI*58,q=t.q||0;
+  const o=core(),c=o.c,n=o.n,started=diff(c.start,today())>=0,t=S.log[today()]||{},s=t.s||0,p=Math.min(1,s/o.g),C=2*Math.PI*58;
   let h=`<div class="hero"><small>DAY</small><div class="big">${started?n:0}<span> / 90</span></div><div class="bar"><i style="width:${started?n/90*100:0}%"></i></div><div class="hs"><div><b>🔥 ${o.cur}</b><br>day streak</div><div><b>${o.lost>=0?'−':'+'}${f1(Math.abs(o.lost))} kg</b><br>since start</div><div><b>${f1(o.km)}</b><br>km walked</div></div></div>`;
   if(!started)return h+`<div class="card">Your plan starts in ${-diff(c.start,today())} days. You can change the date in Settings.</div>`;
   h+=`<div class="card"><h2>Today</h2><div class="ring"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" fill="none" stroke="var(--ln)" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="var(--ac)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 70 70)"/><text class="rt" x="70" y="74" text-anchor="middle">${f0(s)}</text><text class="rs" x="70" y="92" text-anchor="middle">of ${f0(o.g)}</text></svg><div><b style="font-size:17px">${s>=o.g?'Goal reached 🎉':f0(o.g-s)+' to go'}</b><div class="sub">${s>=o.g?'Nice work today.':'About '+f1((o.g-s)*stride()/1000)+' km left.'}</div></div></div>
-<div class="qa">${[500,1000,2000,5000].map(k=>`<button onclick="qa(${k})">+${k>=1000?k/1000+'k':k}</button>`).join('')}</div>
-<div class="g" style="margin-top:10px"><input id="qi" type="number" inputmode="numeric" placeholder="Add steps"><button style="margin:0" onclick="qa(num($('qi').value))">Add</button></div></div>`;
-  h+=`<div class="card"><h2>Water · ${q}/${WG} glasses</h2><div class="wt">${Array.from({length:WG},(_,i)=>`<button class="${i<q?'on':''}" onclick="wq(${i+1})">💧</button>`).join('')}</div></div>`;
+${unitSeg()}<div class="qa">${(S.un==='km'?[1,2,3,5]:[500,1000,2000,5000]).map(k=>`<button onclick="qa(${S.un==='km'?Math.round(k*1000/stride()):k})">+${S.un==='km'?k+' km':k>=1000?k/1000+'k':k}</button>`).join('')}</div>
+<div class="g" style="margin-top:10px"><input id="qi" type="number" inputmode="decimal" step="any" placeholder="${S.un==='km'?'Add km':'Add steps'}"><button style="margin:0" onclick="qa(qv())">Add</button></div>${s>0?`<div style="display:flex;gap:8px;margin-top:10px">${S.la&&S.la.d===today()?`<button class="s" style="flex:1" onclick="undoQ()">Undo last add</button>`:''}<button class="s" style="flex:1" onclick="clrS()">${clrC?'Tap again to clear':'Clear today steps'}</button></div>`:''}</div>`;
+  
   let wk='';const hh=70;for(let k=6;k>=0;k--){const d=addD(today(),-k),v=(S.log[d]||{}).s||0,r=Math.min(1,v/o.g);wk+=`<div><i style="height:${Math.max(4,r*hh)}px;background:${v>=o.g?'var(--ac)':'var(--ms)'}"></i>${'SMTWTFS'[parse(d).getDay()]}</div>`}
   const wsum=sum(Array.from({length:7},(_,k)=>(S.log[addD(today(),-k)]||{}).s||0));
   h+=`<div class="card"><h2>Last 7 days · ${f0(wsum)} steps</h2><div class="wk">${wk}</div></div>`;
-  const b=badges(o);h+=`<div class="card"><h2>Badges · ${b.filter(x=>x.ok).length}/${b.length}</h2><div class="bd">${b.map(x=>`<div class="b ${x.ok?'':'lk'}" title="${x.d}"><big>${x.e}</big>${x.t}<div class="sub" style="font-weight:400">${x.d}</div></div>`).join('')}</div></div>`;
+  h+=shareCard();const b=badges(o);h+=`<div class="card"><h2>Badges · ${b.filter(x=>x.ok).length}/${b.length}</h2><div class="bd">${b.map((x,i)=>`<div class="b ${x.ok?'':'lk'}" title="${x.d}" ${x.ok?`onclick="shareBadge(${i})" style="cursor:pointer"`:''}><big>${x.e}</big>${x.t}${x.ok?' ↗':''}<div class="sub" style="font-weight:400">${x.d}</div></div>`).join('')}</div></div>`;
   return h}
 function logView(){
   const e=editD?S.log[editD]||{}:{},d=editD||today(),n=dayN(),list=rows(n).filter(r=>diff(r.d,today())>=0&&(r.s!=null||r.w!=null||r.a!=null)).reverse().slice(0,30);
-  return `<div class="card"><h2>${editD?'Edit entry':'Add entry'}</h2><div class="g"><div class="w"><label>Date</label><input type="date" id="fd" value="${d}" min="${S.cfg.start}" max="${today()}"></div>
-<div><label>Steps</label><input id="fs" type="number" inputmode="numeric" value="${e.s??''}"></div><div><label>Weight (kg)</label><input id="fw" type="number" inputmode="decimal" step="0.1" value="${e.w??''}"></div>
+  return `<button class="s" style="margin-bottom:10px" onclick="location.hash='set'">← Settings</button><div class="card"><h2>${editD?'Edit entry':'Add entry'}</h2><div class="g"><div class="w"><label>Date</label><input type="date" id="fd" value="${d}" min="${S.cfg.start}" max="${today()}"></div>
+<div class="w">${unitSeg()}</div><div><label id="fl">${S.un==='km'?'Distance (km)':'Steps'}</label><input id="fs" type="number" inputmode="decimal" step="any" value="${e.s==null?'':S.un==='km'?f2(e.s*stride()/1000):e.s}"></div><div><label>Weight (kg)</label><input id="fw" type="number" inputmode="decimal" step="0.1" value="${e.w??''}"></div>
 <div><label>Waist (cm)</label><input id="fa" type="number" inputmode="decimal" step="0.1" value="${e.a??''}"></div><div><label>Minutes walked</label><input id="fm" type="number" inputmode="numeric" value="${e.m??''}"></div>
-<div><label>Water (glasses)</label><input id="fq" type="number" inputmode="numeric" value="${e.q??''}"></div><div><label>Note</label><input id="ft" maxlength="80" value="${(e.t||'').replace(/"/g,'&quot;')}"></div></div><button onclick="addE()">Save</button></div>
-<div class="card"><h2>History</h2>${list.length?list.map(r=>`<div class="row"><div><b>Day ${r.i+1}</b> <span class="sub">${r.d}</span><br>${[r.s!=null?f0(r.s)+' steps':'',r.w!=null?r.w+' kg':'',r.a!=null?r.a+' cm waist':'',r.m?r.m+' min':'',r.q!=null?r.q+' 💧':''].filter(Boolean).join(' · ')}${r.t?'<br><span class="sub">'+r.t.replace(/</g,'&lt;')+'</span>':''}</div><div><button class="s" onclick="ed('${r.d}')">Edit</button> <button class="s" onclick="rm('${r.d}')">${delD===r.d?'Confirm':'Delete'}</button></div></div>`).join(''):'<span class="sub">Nothing logged yet.</span>'}</div>`}
+<div class="w"><label>Note</label><input id="ft" maxlength="80" value="${(e.t||'').replace(/"/g,'&quot;')}"></div></div><button onclick="addE()">Save</button></div>
+<div class="card"><h2>History</h2>${list.length?list.map(r=>`<div class="row"><div><b>Day ${r.i+1}</b> <span class="sub">${r.d}</span><br>${[r.s!=null?f0(r.s)+' steps ('+f1(r.s*stride()/1000)+' km)':'',r.w!=null?r.w+' kg':'',r.a!=null?r.a+' cm waist':'',r.m?r.m+' min':''].filter(Boolean).join(' · ')}${r.t?'<br><span class="sub">'+r.t.replace(/</g,'&lt;')+'</span>':''}</div><div><button class="s" onclick="ed('${r.d}')">Edit</button> <button class="s" onclick="rm('${r.d}')">${delD===r.d?'Confirm':'Delete'}</button></div></div>`).join(''):'<span class="sub">Nothing logged yet.</span>'}</div>`}
 function setView(){
   const c=S.cfg||{start:today(),sw:'',gw:'',goal:10000,h:''};
-  return `<div class="card"><h2>${S.cfg?'Plan settings':'Set up your 90 days'}</h2><div class="g"><div class="w"><label>Start date</label><input type="date" id="cs" value="${c.start}"></div>
+  return `${S.cfg?'<div class="card"><h2>Log</h2><div class="sub" style="margin-bottom:10px">Add or edit steps, weight, waist and notes, and see your history.</div><button style="margin:0" onclick="location.hash=\'log\'">Open log</button></div>':''}<div class="card"><h2>${S.cfg?'Plan settings':'Set up your 90 days'}</h2><div class="g"><div class="w"><label>Start date</label><input type="date" id="cs" value="${c.start}"></div>
 <div><label>Start weight (kg)</label><input id="csw" type="number" inputmode="decimal" step="0.1" value="${c.sw}"></div><div><label>Goal weight (kg)</label><input id="cgw" type="number" inputmode="decimal" step="0.1" value="${c.gw}"></div>
 <div><label>Daily step goal</label><input id="cg" type="number" inputmode="numeric" value="${c.goal}"></div><div><label>Height (cm)</label><input id="ch" type="number" inputmode="numeric" value="${c.h||''}"></div></div><button onclick="saveC()">Save</button></div>
 ${S.cfg?`<div class="card"><h2>Appearance</h2><div class="th">${['auto','light','dark'].map(x=>`<button class="${S.th===x?'on':''}" onclick="setT('${x}')">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div></div>
@@ -149,14 +149,36 @@ ${S.cfg?`<div class="card"><h2>Appearance</h2><div class="th">${['auto','light',
 function render(){
   theme();let h=tab==='home'?homeView():tab==='log'?logView():tab==='charts'?charts():tab==='rep'?report():setView();
   $('v').innerHTML=h;
-  $('n').innerHTML=S.cfg?[['home','⌂','Home'],['log','＋','Log'],['charts','◔','Charts'],['rep','☰','Report'],['set','⚙','Settings']].map(t=>`<a href="#${t[0]}" class="${tab===t[0]?'on':''}"><i>${t[1]}</i>${t[2]}</a>`).join(''):'';
+  $('n').innerHTML=S.cfg?[['home','⌂','Home'],['charts','◔','Charts'],['rep','☰','Report'],['set','⚙','Settings']].map(t=>`<a href="#${t[0]}" class="${tab===t[0]||(t[0]==='set'&&tab==='log')?'on':''}"><i>${t[1]}</i>${t[2]}</a>`).join(''):'';
   if(editD&&tab==='log'){const e=S.log[editD]||{};$('ft').value=e.t||''}
 }
-function go(){const t=(location.hash||'').slice(1);if(S.cfg&&['home','log','charts','rep','set'].includes(t))tab=t;editD=null;delD=null;render();window.scrollTo(0,0)}
+function go(){const t=(location.hash||'').slice(1);if(S.cfg&&['home','log','charts','rep','set'].includes(t))tab=t;editD=null;delD=null;clrC=false;render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',go);
-function addE(){const d=$('fd').value,s=num($('fs').value),w=num($('fw').value),a=num($('fa').value),m=num($('fm').value),q=num($('fq').value),t=$('ft').value.trim();if(!d||(s==null&&w==null&&a==null))return;const o=S.log[d]||{};if(s!=null)o.s=s;if(w!=null)o.w=w;if(a!=null)o.a=a;if(m!=null)o.m=m;if(q!=null)o.q=q;if(t)o.t=t;S.log[d]=o;save();editD=null;render()}
-function qa(k){if(!k||k<=0)return;const d=today(),o=S.log[d]||{};o.s=(o.s||0)+k;S.log[d]=o;save();render()}
-function wq(k){const d=today(),o=S.log[d]||{};o.q=o.q===k?k-1:k;S.log[d]=o;save();render()}
+function addE(){const d=$('fd').value,s0=num($('fs').value),s=s0!=null&&S.un==='km'?Math.round(s0*1000/stride()):s0,w=num($('fw').value),a=num($('fa').value),m=num($('fm').value),t=$('ft').value.trim();if(!d||(s==null&&w==null&&a==null))return;const o=S.log[d]||{};if(s!=null)o.s=s;if(w!=null)o.w=w;if(a!=null)o.a=a;if(m!=null)o.m=m;if(t)o.t=t;S.log[d]=o;save();editD=null;render()}
+function qa(k){if(!k||k<=0)return;const d=today(),o=S.log[d]||{};o.s=(o.s||0)+k;S.log[d]=o;S.la={d,k};save();render()}
+let clrC=false;
+function tidy(d){if(S.log[d]&&!Object.keys(S.log[d]).length)delete S.log[d]}
+function undoQ(){const a=S.la;if(!a)return;const o=S.log[a.d];if(o){o.s=Math.max(0,(o.s||0)-a.k);if(!o.s)delete o.s;tidy(a.d)}S.la=null;save();render()}
+function clrS(){if(!clrC){clrC=true;render();return}const d=today(),o=S.log[d];if(o){delete o.s;tidy(d)}S.la=null;clrC=false;save();render()}
+async function sendCv(cv,text){let file=null;try{const bl=await new Promise(r=>cv.toBlob(r,'image/png'));file=new File([bl],'my-badge.png',{type:'image/png'})}catch(e){}try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e&&e.name==='AbortError')return}showOv(cv.toDataURL('image/png'),text)}
+function shareBadge(i){const o=core(),b=badges(o)[i];if(!b||!b.ok)return;const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const x=cv.getContext('2d'),F='-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif',gr=x.createLinearGradient(0,0,1080,1920);gr.addColorStop(0,'#2c2c31');gr.addColorStop(1,'#101012');x.fillStyle=gr;x.fillRect(0,0,1080,1920);x.fillStyle='#fc4c02';x.fillRect(0,0,1080,18);x.textAlign='center';x.font='800 46px '+F;x.fillText('90-DAY CHALLENGE',540,200);x.beginPath();x.arc(540,800,360,0,Math.PI*2);x.fillStyle='rgba(252,76,2,.14)';x.fill();x.lineWidth=14;x.strokeStyle='#fc4c02';x.stroke();x.font='340px '+F;x.textBaseline='middle';x.fillText(b.e,540,800);x.textBaseline='alphabetic';x.fillStyle='#fc4c02';x.font='700 44px '+F;x.fillText('BADGE UNLOCKED',540,1330);x.fillStyle='#fff';x.font='800 110px '+F;x.fillText(b.t,540,1460);x.fillStyle='#b4b4be';x.font='600 46px '+F;x.fillText(b.d,540,1540);x.fillStyle='#6d6d78';x.font='600 36px '+F;x.fillText('Day '+o.n+' of 90',540,1780);sendCv(cv,'Badge unlocked: '+b.t+' ('+b.d+'). Day '+o.n+' of my 90-day challenge.')}
+function unitSeg(){return `<div class="seg un"><button data-u="steps" class="${S.un==='km'?'':'on'}" onclick="setUn('steps')">Steps</button><button data-u="km" class="${S.un==='km'?'on':''}" onclick="setUn('km')">Km</button></div>`}
+function setUn(u){if(u===(S.un||'steps'))return;const el=$('fs'),v=el?num(el.value):null;S.un=u;save();if(tab==='home'){render();return}if(el){el.value=v==null?'':u==='km'?f2(v*stride()/1000):Math.round(v*1000/stride());$('fl').textContent=u==='km'?'Distance (km)':'Steps'}document.querySelectorAll('.un button').forEach(b=>b.classList.toggle('on',b.dataset.u===u))}
+function qv(){const v=num($('qi').value);return v==null?null:S.un==='km'?Math.round(v*1000/stride()):Math.round(v)}
+/* ---------- share ---------- */
+function shareCard(){return `<div class="card"><h2>Share your progress</h2><div class="sub" style="margin-bottom:10px">Creates a story-size image you can post or send to friends. Tap any unlocked badge below to share it on its own.</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><button style="margin:0" onclick="shareIt('today')">Today</button><button style="margin:0" onclick="shareIt('week')">Week</button><button style="margin:0" onclick="shareIt('all')">Overall</button></div></div>`}
+function shareData(kind){const o=core(),n=o.n,A=rows(90),sk=x=>x.s||0,km=s=>f1(s*stride()/1000);let big,unit,title,st;
+ if(kind==='today'){const s=sk(A[n-1]);big=f0(s);unit='steps today';title='TODAY';st=[[km(s),'km'],[f0(s*.04),'kcal'],[Math.round(Math.min(1,s/o.g)*100)+'%','of goal']]}
+ else if(kind==='week'){const a=A.slice(Math.max(0,n-7),n),s=sum(a.map(sk));big=f0(s);unit='steps this week';title='LAST 7 DAYS';st=[[km(s),'km'],[f0(s/a.length),'avg / day'],[a.filter(x=>x.s>=o.g).length+'/'+a.length,'goal days']]}
+ else{big=(o.lost>=0?'−':'+')+f1(Math.abs(o.lost));unit='kg since day 1';title='OVERALL';st=[[f0(o.tot),'steps'],[f1(o.km),'km'],[o.cur+'','day streak']]}
+ return{big,unit,title,st,n,text:`Day ${n} of my 90-day challenge: ${big} ${unit} · `+st.map(x=>x[0]+' '+x[1]).join(' · ')}}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();x.fill()}
+function drawCard(d){const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const x=cv.getContext('2d'),F='-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif',gr=x.createLinearGradient(0,0,1080,1920);gr.addColorStop(0,'#2c2c31');gr.addColorStop(1,'#101012');x.fillStyle=gr;x.fillRect(0,0,1080,1920);x.fillStyle='#fc4c02';x.fillRect(0,0,1080,18);x.textAlign='left';x.font='800 46px '+F;x.fillText('90-DAY CHALLENGE',90,200);x.fillStyle='#b4b4be';x.font='600 40px '+F;x.fillText(d.title,90,262);x.fillStyle='#46464e';rr(x,90,340,900,20,10);x.fillStyle='#fc4c02';rr(x,90,340,Math.max(20,900*d.n/90),20,10);x.fillStyle='#fff';x.font='700 46px '+F;x.fillText('Day '+d.n+' of 90',90,440);x.font='800 '+(d.big.length>6?190:250)+'px '+F;x.fillText(d.big,90,880);x.fillStyle='#fc4c02';x.font='700 54px '+F;x.fillText(d.unit.toUpperCase(),90,968);d.st.forEach((s,i)=>{const px=90+i*310;x.fillStyle='rgba(255,255,255,.08)';rr(x,px,1180,280,210,28);x.fillStyle='#fff';x.font='800 64px '+F;x.textAlign='center';x.fillText(s[0],px+140,1290);x.fillStyle='#b4b4be';x.font='600 32px '+F;x.fillText(s[1],px+140,1345)});x.textAlign='left';x.fillStyle='#6d6d78';x.font='600 34px '+F;x.fillText('Every step counts',90,1780);return cv}
+async function shareIt(kind){const d=shareData(kind),cv=drawCard(d);let file=null;try{const bl=await new Promise(r=>cv.toBlob(r,'image/png'));file=new File([bl],'my-progress.png',{type:'image/png'})}catch(e){}
+ try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:d.text});return}}catch(e){if(e&&e.name==='AbortError')return}
+ showOv(cv.toDataURL('image/png'),d.text)}
+function showOv(src,text){let o=$('ov');if(o)o.remove();o=document.createElement('div');o.id='ov';o.dataset.t=text;o.innerHTML=`<div class="ovb"><img src="${src}" alt="Progress card"><div class="sub" style="color:#ddd;margin:8px 0">Press and hold the image to save it, then add it to your story.</div><button onclick="msg()">Send as message</button><button class="s" style="width:100%;margin-top:8px" onclick="$('ov').remove()">Close</button></div>`;document.body.appendChild(o)}
+function msg(){const t=$('ov').dataset.t;if(navigator.share){navigator.share({text:t}).catch(()=>{})}else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
 function ed(d){editD=d;render();window.scrollTo(0,0)}
 function rm(d){if(delD===d){delete S.log[d];delD=null;save()}else delD=d;render()}
 function setT(x){S.th=x;save();render()}
